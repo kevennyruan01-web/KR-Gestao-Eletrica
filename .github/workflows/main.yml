@@ -1,0 +1,48 @@
+
+name: Gerar APK KR Gestao Eletrica
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Extrair projeto Android
+        run: |
+          mkdir projeto
+          unzip -q KR_Gestao_Eletrica_Projeto_Android.zip -d projeto
+
+      - name: Compilar APK
+        run: |
+          GRADLEW=$(find projeto -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "Arquivo gradlew não encontrado no ZIP"
+            exit 1
+          fi
+          cd "$(dirname "$GRADLEW")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KR-Gestao-Eletrica-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
